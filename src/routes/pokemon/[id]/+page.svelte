@@ -97,22 +97,54 @@
 <svelte:window onkeydown={onkey} />
 
 
-{#snippet evoNode(n)}
-  <div class="evobranch">
-    <div class="evonode">
-      {#if n.how}<span class="how"><i>→</i>{n.how}</span>{/if}
-      <a class="evocard" class:current={n.id === id} href="/pokemon/{n.id}" data-sveltekit-reset="false" aria-current={n.id === id ? 'page' : undefined}>
-        <img src={artwork(n.id, 200)} alt={n.name} loading="lazy" />
-        <small>#{pad(n.id)}</small>
-        <b>{n.name}</b>
-      </a>
-    </div>
-    {#if n.next.length}
-      <div class="evokids">
-        {#each n.next as c}{@render evoNode(c)}{/each}
-      </div>
-    {/if}
+{#snippet arrow(label)}
+  <div class="conn" aria-hidden={label ? undefined : 'true'}>
+    {#if label}<span class="chip">{label}</span>{/if}
+    <svg class="arr" viewBox="0 0 96 28" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M2 14h78" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M70 3l22 11-22 11z" fill="currentColor"/>
+    </svg>
   </div>
+{/snippet}
+
+{#snippet card(n)}
+  <a class="evocard" class:current={n.id === id} href="/pokemon/{n.id}" data-sveltekit-reset="false" aria-current={n.id === id ? 'page' : undefined}>
+    <img src={artwork(n.id, 220)} alt="" loading="lazy" />
+    <small>#{pad(n.id)}</small>
+    <b>{n.name}</b>
+  </a>
+{/snippet}
+
+{#snippet evoNode(n)}
+  {#if n.next.length > 3 && n.next.every((c) => !c.next.length)}
+    <!-- muitas ramificações (ex.: Eevee): raiz + grade, com a condição em cada card -->
+    <div class="evobranch wide">
+      {@render card(n)}
+      {@render arrow('')}
+      <ul class="evogrid" aria-label="Evoluções de {n.name}">
+        {#each n.next as c}
+          <li>
+            <span class="chip top">{c.how || 'Evolui'}</span>
+            {@render card(c)}
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {:else}
+    <div class="evobranch">
+      {@render card(n)}
+      {#if n.next.length}
+        <div class="evokids">
+          {#each n.next as c}
+            <div class="evostep">
+              {@render arrow(c.how)}
+              {@render evoNode(c)}
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  {/if}
 {/snippet}
 
 <div class="topbar">
@@ -307,17 +339,37 @@
 
   .evo { margin-bottom: 1.5rem; overflow-x: auto; }
   .none { opacity: .6; margin: 0; }
-  .evotree { display: flex; justify-content: center; min-width: min-content; }
-  .evobranch { display: flex; align-items: center; gap: 0; }
-  .evokids { display: flex; flex-direction: column; gap: .8rem; }
-  .evonode { display: flex; align-items: center; }
-  .how { display: flex; flex-direction: column; align-items: center; flex: none; width: 120px; padding: 0 .4rem; text-align: center; font-size: .75rem; opacity: .75; }
-  .how i { font-style: normal; font-size: 1.6rem; line-height: 1; color: var(--accent-soft); }
-  .evocard { display: flex; flex-direction: column; align-items: center; width: 120px; padding: .6rem; border-radius: 18px; color: var(--text); text-decoration: none; background: var(--surface3); border: 2px solid transparent; transition: .2s; }
+  .evotree { display: flex; justify-content: center; min-width: min-content; padding: .5rem 0; }
+  .evobranch { display: flex; align-items: center; }
+  .evokids { display: flex; flex-direction: column; gap: 1rem; }
+  .evostep { display: flex; align-items: center; }
+
+  /* seta grande + condição */
+  .conn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; flex: none; width: 150px; padding: 0 .5rem; color: var(--c); }
+  .arr { width: 96px; height: 28px; }
+  .chip { display: inline-block; max-width: 140px; text-align: center; font-size: .78rem; font-weight: 600; line-height: 1.25; padding: .25rem .7rem; border-radius: 99px;
+    background: color-mix(in srgb, var(--c) 18%, var(--surface2)); color: var(--text); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
+
+  .evocard { display: flex; flex-direction: column; align-items: center; flex: none; width: 140px; padding: .7rem; border-radius: 18px; color: var(--text); text-decoration: none; background: var(--surface3); border: 2px solid transparent; transition: .2s; }
   .evocard:hover { transform: translateY(-4px); border-color: var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 60%, transparent); }
   .evocard.current { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--surface3)); }
-  .evocard img { width: 90px; height: 90px; object-fit: contain; }
-  .evocard small { opacity: .55; } .evocard b { text-transform: capitalize; font-size: .9rem; }
+  .evocard img { width: 104px; height: 104px; object-fit: contain; }
+  .evocard small { opacity: .55; } .evocard b { text-transform: capitalize; font-size: .95rem; }
+
+  /* ramificação larga: grade */
+  .wide { gap: 0; }
+  .evogrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 140px); gap: .9rem 1rem; }
+  .evogrid li { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+  .chip.top { max-width: 140px; height: 2.9rem; display: grid; place-items: center; align-content: center; box-sizing: border-box; }
+
+  @media (max-width: 1100px) { .evogrid { grid-template-columns: repeat(3, 140px); } }
+  @media (max-width: 860px) {
+    .evotree { justify-content: flex-start; }
+    .wide { flex-direction: column; }
+    .wide .conn { width: auto; padding: .6rem 0; }
+    .wide .arr { transform: rotate(90deg); }
+    .evogrid { grid-template-columns: repeat(2, 140px); justify-content: center; }
+  }
 
   .moves { margin-bottom: 1.5rem; }
   .tabs { display: flex; gap: .4rem; flex-wrap: wrap; }

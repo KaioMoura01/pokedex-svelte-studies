@@ -78,6 +78,17 @@ const idFromUrl = (u) => Number(u.split('/').filter(Boolean).pop());
 
 const ITEMS = { 'thunder-stone': 'Pedra do Trovão', 'fire-stone': 'Pedra de Fogo', 'water-stone': 'Pedra da Água', 'leaf-stone': 'Pedra da Folha', 'moon-stone': 'Pedra da Lua', 'sun-stone': 'Pedra do Sol', 'shiny-stone': 'Pedra Brilhante', 'dusk-stone': 'Pedra do Anoitecer', 'dawn-stone': 'Pedra do Amanhecer', 'ice-stone': 'Pedra de Gelo' };
 
+const REGIONS_PT = { kanto: 'Kanto', johto: 'Johto', hoenn: 'Hoenn', sinnoh: 'Sinnoh', unova: 'Unova', kalos: 'Kalos', alola: 'Alola', galar: 'Galar', paldea: 'Paldea' };
+const PLACES = { 'eterna-forest': 'Floresta de Eterna', 'mt-coronet': 'Monte Coronet', 'pinwheel-forest': 'Floresta Pinwheel', 'chargestone-cave': 'Caverna Chargestone', 'twist-mountain': 'Montanha Twist', 'moss-rock': 'Rocha de Musgo', 'icy-rock': 'Rocha de Gelo', 'magnetic-field': 'Campo Magnético' };
+
+function placeName(slug) {
+  if (PLACES[slug]) return PLACES[slug];
+  const r = slug.match(/^(\w+)-route-(\d+)$/);
+  if (r) return `Rota ${r[2]} (${REGIONS_PT[r[1]] ?? r[1]})`;
+  const t = slug.replace(/-/g, ' ');
+  return 'Em ' + t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function describe(d) {
   if (!d) return '';
   const out = [];
@@ -87,7 +98,7 @@ function describe(d) {
   if (d.min_happiness) out.push('Amizade');
   if (d.min_affection) out.push('Afeição');
   if (d.known_move) out.push(`Golpe ${d.known_move.name.replace(/-/g, ' ')}`);
-  if (d.location) out.push(`Em ${d.location.name.replace(/-/g, ' ')}`);
+  if (d.location) out.push(placeName(d.location.name));
   if (d.time_of_day) out.push(d.time_of_day === 'day' ? 'De dia' : 'De noite');
   if (!out.length && d.trigger?.name === 'level-up') out.push('Subir de nível');
   if (!out.length && d.trigger?.name) out.push(d.trigger.name.replace(/-/g, ' '));
